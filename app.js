@@ -63,6 +63,7 @@ function setCS(id){CS=id||null;try{id?localStorage.setItem('og_cs',id):localStor
 const inStoreMode=()=>!!(PR&&PR.role==='admin'&&(CS||NEWSTORE)&&V&&V.startsWith('s_'));
 const menu=()=>((PR&&PR.role==='seller')||inStoreMode())?SM:PR&&PR.role==='admin'?AMN:null;
 function normPhone(v){let d=toEn(v).replace(/\D/g,'');if(d.startsWith('0098'))d=d.slice(4);else if(d.startsWith('98')&&d.length===12)d=d.slice(2);if(d.length===10&&d[0]==='9')d='0'+d;return /^09\d{9}$/.test(d)?d:null}
+const BUILD='v13';
 const emailOf=p=>p+'@phone.offgardi.app';
 const PHI="oninput=\"this.value=toEn(this.value).replace(/\\D/g,'').slice(0,11)\"";
 const panel=()=>!PR?'auth':PR.role==='admin'?'a_dash':PR.role==='seller'?((MYSTORES.length>1&&!CS)?'s_stores':'s_store'):'home';
@@ -243,11 +244,14 @@ function openZoom(src){const z=$('#zm');Z={s:1,x:0,y:0,d:0};ZP.clear();z.innerHT
 function cl(){$('#mo').innerHTML='';if(MAP){MAP.remove();MAP=null;MK=null}}
 // ---------- auth & account
 function auth(){if(U&&PR){V=panel();R();return''}if(U)return'<div class="emp">در حال بارگذاری…</div>';
-  const up=AM==='up';return`<div class="box" data-form><div class="chips"><span class="chip ${up?'':'on'}" onclick="AM='in';R()">ورود</span><span class="chip ${up?'on':''}" onclick="AM='up';R()">ثبت‌نام</span></div><label class="lb">${up?'ثبت‌نام به‌عنوان':'ورود به‌عنوان'}</label><div class="seg" id="lm">${[['customer',I('bag',16)+' مشتری'],['seller',I('store',16)+' فروشگاه']].map(t=>`<button class="${LM===t[0]?'sel':''}" onclick="lmSet('${t[0]}')">${t[1]}</button>`).join('')}</div>${up?'<input class="in" id="an" placeholder="نام و نام خانوادگی">':''}<input class="in" id="ap" type="tel" inputmode="numeric" placeholder="شماره موبایل (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)" dir="ltr" ${PHI}><input class="in" id="aw" type="password" placeholder="رمز عبور (حداقل ۶ حرف انگلیسی)" dir="ltr" oninput="this.value=this.value.replace(/[^\x21-\x7E]/g,'')"><button class="btn w" id="ab" onclick="${up?'signup()':'login()'}">${up?'ثبت‌نام':'ورود'}</button><p class="mu">یک شماره موبایل می‌تواند هم مشتری باشد و هم صاحب فروشگاه (حتی چند فروشگاه)؛ نقش را هنگام ورود انتخاب کنید.</p></div>`}
+  const up=AM==='up';return`<div class="box" data-form><div class="chips"><span class="chip ${up?'':'on'}" onclick="AM='in';R()">ورود</span><span class="chip ${up?'on':''}" onclick="AM='up';R()">ثبت‌نام</span></div><label class="lb">${up?'ثبت‌نام به‌عنوان':'ورود به‌عنوان'}</label><div class="seg" id="lm">${[['customer',I('bag',16)+' مشتری'],['seller',I('store',16)+' فروشگاه']].map(t=>`<button class="${LM===t[0]?'sel':''}" onclick="lmSet('${t[0]}')">${t[1]}</button>`).join('')}</div>${up?'<input class="in" id="an" placeholder="نام و نام خانوادگی">':''}<input class="in" id="ap" type="tel" inputmode="numeric" placeholder="شماره موبایل (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)" dir="ltr" ${PHI}><input class="in" id="aw" type="password" placeholder="رمز عبور (حداقل ۶ حرف انگلیسی)" dir="ltr" oninput="this.value=this.value.replace(/[^\x21-\x7E]/g,'')"><button class="btn w" id="ab" onclick="${up?'signup()':'login()'}">${up?'ثبت‌نام':'ورود'}</button><p class="mu">یک شماره موبایل می‌تواند هم مشتری باشد و هم صاحب فروشگاه (حتی چند فروشگاه)؛ نقش را هنگام ورود انتخاب کنید.</p><p class="mu" style="text-align:center;opacity:.6">نسخه ${BUILD}</p></div>`}
 function lmSet(v){LM=v;document.querySelectorAll('#lm button').forEach((b,i)=>b.classList.toggle('sel',['customer','seller'][i]===v))}
-async function login(){const b=$('#ab'),ph=normPhone($('#ap').value);if(!ph)return T('شماره موبایل نامعتبر است');b.disabled=true;LOGIN=true;hold++;showLd();
-  try{const {data,error}=await sb.auth.signInWithPassword({email:emailOf(ph),password:$('#aw').value});if(error)return fail('شماره موبایل یا رمز عبور اشتباه است');
-    U=data.user;if(!(await applyRole(LM,data.user)))await setUser(data.user);T('خوش آمدید 👋')}finally{LOGIN=false;b.disabled=false;hold--;ldCheck()}}
+async function login(){const b=$('#ab'),ph=normPhone($('#ap').value),pw=$('#aw').value;if(!ph)return T('شماره موبایل نامعتبر است');if(!pw)return T('رمز عبور را وارد کنید');b.disabled=true;LOGIN=true;hold++;showLd();
+  try{const {data,error}=await sb.auth.signInWithPassword({email:emailOf(ph),password:pw});
+    if(error){const m=String(error.message||'');return fail(/invalid login/i.test(m)?'شماره موبایل یا رمز عبور اشتباه است':/fetch|network/i.test(m)?'اتصال اینترنت برقرار نیست':'ورود انجام نشد ('+m+')')}
+    U=data.user;if(!(await applyRole(LM,data.user)))await setUser(data.user);T('خوش آمدید 👋')}
+  catch(e){fail('خطا پس از ورود: '+(e&&e.message?e.message:e))}
+  finally{LOGIN=false;b.disabled=false;hold--;ldCheck()}}
 async function signup(){const g=i=>$(i).value.trim(),ph=normPhone($('#ap').value),w=$('#aw').value;if(!g('#an'))return T('نام الزامی است');if(!ph)return T('شماره موبایل نامعتبر است');if(!/^[\x21-\x7E]{6,}$/.test(w))return T('رمز عبور حداقل ۶ حرف و فقط انگلیسی باشد');
   const b=$('#ab');b.disabled=true;LOGIN=true;hold++;showLd();
   try{const {data:r,error}=await sb.functions.invoke('acct',{body:{action:'signup',phone:ph,password:w,name:g('#an'),role:LM}});
